@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { ComponentDetail } from "@/lib/types";
 import PropForm from "./PropForm";
+import RunPanel from "./RunPanel";
 
 export default function PlayPage() {
   const params = useParams<{ key: string }>();
@@ -79,6 +80,14 @@ export default function PlayPage() {
                 accountId={account}
                 version={version}
                 onPayloadChange={onPayloadChange}
+                runSlot={(payload, dynamicPropsId) => (
+                  <RunPanel
+                    componentKey={component.key}
+                    version={version}
+                    payload={payload}
+                    dynamicPropsId={dynamicPropsId}
+                  />
+                )}
               />
             </div>
           </div>

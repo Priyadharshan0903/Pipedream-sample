@@ -252,6 +252,47 @@ textarea:focus {
   color: var(--accent);
 }
 
+.json-tree {
+  line-height: 1.6;
+}
+
+.json-line,
+.json-line-leaf {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.json-line {
+  cursor: pointer;
+}
+
+.json-toggle {
+  display: inline-block;
+  width: 14px;
+  color: var(--muted);
+}
+
+.json-key {
+  color: var(--accent);
+}
+.json-string {
+  color: var(--ok);
+}
+.json-num {
+  color: var(--warn);
+}
+.json-null {
+  color: var(--muted);
+}
+
+.os-entry {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.os-entry:last-child {
+  border-bottom: none;
+}
+
 .error {
   color: var(--danger);
   border: 1px solid var(--danger);

@@ -1,4 +1,6 @@
+import { PipedreamError } from "@pipedream/sdk";
 import { getServerClient } from "./pipedream";
+import { errorMessage, redact } from "./safe";
 import type { RawProp } from "./types";
 
 /**
@@ -82,6 +84,69 @@ export async function reloadProps(input: {
     dynamicPropsId: res.dynamicProps?.id ?? null,
     errors: res.errors ?? [],
   };
+}
+
+export interface RunError {
+  message: string;
+  statusCode: number | null;
+  /** The third-party / API error body, redacted of any credential-ish fields. */
+  body: unknown;
+}
+
+export interface RunResult {
+  ok: boolean;
+  durationMs: number;
+  ret?: unknown;
+  exports?: Record<string, unknown>;
+  os?: unknown[];
+  stashId?: string | null;
+  error?: RunError;
+}
+
+/**
+ * Run an action and time it (wall-clock, measured server-side around the call).
+ *
+ * A failure surfaces the status code + body rather than swallowing it. The SDK
+ * throws typed PipedreamErrors carrying `statusCode` and `body`; we redact the
+ * body before returning it, in case it echoes anything sensitive.
+ */
+export async function runAction(input: {
+  key: string;
+  version?: string;
+  externalUserId: string;
+  configuredProps: WireProps;
+  dynamicPropsId?: string;
+}): Promise<RunResult> {
+  const client = getServerClient();
+  const started = Date.now();
+  try {
+    const res = await client.actions.run({
+      id: input.key,
+      version: input.version,
+      externalUserId: input.externalUserId,
+      configuredProps: asConfigured(input.configuredProps),
+      dynamicPropsId: input.dynamicPropsId,
+    });
+    return {
+      ok: true,
+      durationMs: Date.now() - started,
+      ret: res.ret,
+      exports: (res.exports as Record<string, unknown>) ?? {},
+      os: res.os ?? [],
+      stashId: res.stashId ?? null,
+    };
+  } catch (err) {
+    const durationMs = Date.now() - started;
+    const error: RunError =
+      err instanceof PipedreamError
+        ? {
+            message: err.message,
+            statusCode: err.statusCode ?? null,
+            body: redact(err.body) ?? null,
+          }
+        : { message: errorMessage(err), statusCode: null, body: null };
+    return { ok: false, durationMs, error };
+  }
 }
 
 /**

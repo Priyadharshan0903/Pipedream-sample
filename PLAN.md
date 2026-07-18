@@ -82,15 +82,18 @@ Per-prop handling:
 - **Live verification of remoteOptions/useQuery/reloadProps needs a connected
   account** — deferred to end-to-end check once an account is connected.
 
-## Phase 4 — Run and inspect ⬜
+## Phase 4 — Run and inspect ✅ DONE
 
-- [ ] Fire the action (`actions.run`) against the connected account.
-- [ ] Show: return value (`ret`), `$summary` (from `exports.$summary`), logs/
-      observations (`os`), error if failed, wall-clock duration.
-- [ ] JSON in a collapsible tree (not a `<pre>` blob).
-- [ ] Third-party errors show status code + body — never swallow into "something
-      went wrong".
+- [x] Fire the action (`actions.run`) against the connected account.
+- [x] Show: return value (`ret`), `$summary` (from `exports.$summary`), logs/
+      observations (`os`), error if failed, wall-clock duration (server-side).
+- [x] JSON in a collapsible tree (`JsonTree`), not a `<pre>` blob.
+- [x] Third-party errors show status code + body — `PipedreamError.statusCode` +
+      redacted `body`, never swallowed.
 - **Stop criteria:** run an action, inspect a real result and a real error.
+- **Note:** run response is `{ ret, exports, os, stashId }`; `$summary` read from
+  `exports.$summary`, logs from `os` (each `{ k, msg, ts, err }`). Live run
+  verification pending a connected account.
 
 ## Phase 5 — History and diff ⬜
 
