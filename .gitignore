@@ -1,0 +1,24 @@
+/node_modules
+/.next
+/out
+/build
+
+# local env
+.env.local
+.env*.local
+
+# sqlite data (pointers only, but still local state)
+/data
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+next-env.d.ts
+
+# ts build info
+*.tsbuildinfo
