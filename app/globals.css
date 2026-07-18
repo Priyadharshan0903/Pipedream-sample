@@ -172,6 +172,34 @@ textarea:focus {
   min-width: 0;
 }
 
+.action-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.action-item:last-child {
+  border-bottom: none;
+}
+
+.action-item:hover {
+  background: var(--panel-2);
+}
+
+.prop-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.prop-row:last-child {
+  border-bottom: none;
+}
+
 .error {
   color: var(--danger);
   border: 1px solid var(--danger);

@@ -1,0 +1,126 @@
+# Pipedream Component Playground — Planner
+
+Postman, but the request is a Pipedream component. A learning tool for the
+Connect **consumer** API. One commit per phase; stop and show after each.
+
+## Ground rules (do not drift)
+
+- **No `@pipedream/connect-react`.** Every prop control is hand-written.
+- Target the **SDK** surface (camelCase: `externalUserId`, `configuredProps`,
+  `propName`) on the server; browser SDK only for `connectAccount()`.
+- Thread a real `external_user_id` through everything (multi-user shape).
+- Store **pointers only**. Pipedream holds credentials. No token column, no
+  encryption helper.
+- Never log tokens/credential objects; redact in error handlers.
+- Ask before adding any dependency beyond the Pipedream SDK + framework.
+- Plain UI — no design system, no component library.
+- Where the API differs from the docs, leave an inline comment and log it below.
+
+## Env vars (user-provided, in `.env.local`)
+
+| Var | Purpose |
+|-----|---------|
+| `PIPEDREAM_CLIENT_ID` | OAuth client id |
+| `PIPEDREAM_CLIENT_SECRET` | OAuth client secret (server-only) |
+| `PIPEDREAM_PROJECT_ID` | `proj_…` |
+| `PIPEDREAM_PROJECT_ENVIRONMENT` | `development` \| `production` |
+| `PIPEDREAM_EXTERNAL_USER_ID` | *(optional)* pin the external_user_id |
+
+---
+
+## Phase 0 — Verify API surface ✅ DONE
+
+- [x] Fetch SDK, REST, and components docs; do not guess casing/method names.
+- [x] Confirm exact method names against installed `@pipedream/sdk` (v2.5.0).
+- **Decision:** server SDK for all calls, browser SDK only for the Connect popup.
+
+## Phase 1 — Connections ✅ DONE (commit `84c5473`)
+
+- [x] Server route mints a Connect token for the current `external_user_id`.
+- [x] Token callback pattern (mint on demand, not once) — ~4h expiry.
+- [x] UI: connect an account, list connected accounts, disconnect.
+- [x] Store pointers: `account_id` (= `auth_provision_id`), `app_slug`,
+      `external_user_id`, `status`, `connected_at`. No token/encryption.
+- **Stop criteria:** working connect flow shown before continuing.
+- **Verified:** typecheck + build clean; `/api/me`, homepage, SQLite migration.
+  Live connect/list/disconnect pending user run with real credentials.
+
+## Phase 2 — Component browser ✅ DONE
+
+- [x] For each connected app, list its available **actions** (`actions.list({ app })`).
+- [x] Show component `key`, `version`, description. Search/filter by name.
+- [x] Clicking one loads its `configurable_props` (`actions.retrieve`) → form.
+- **Stop criteria:** browse actions per connected app; select one to reach the form.
+- **Verified live:** `actions.list({ app: "github" })` returned 42 actions with
+  key/version/name; retrieve loads configurable_props on the play page.
+- **Note:** `actions.list` returns full Components (props included, heavy); we
+  strip props for the browse list and fetch fresh via `retrieve` for the form.
+  `retrieve` returns `{ data: Component }` — unwrapped in `retrieveComponent`.
+
+## Phase 3 — The prop form (the main event) ⬜
+
+Render `configurable_props` generically. This is the point of the project.
+
+Per-prop handling:
+- [ ] `type`: controls for `string`, `integer`, `boolean`, `string[]`, `object`, `app`.
+      The `app` prop resolves to the connected account's `auth_provision_id`
+      (`{ authProvisionId: account.id }`).
+- [ ] `remoteOptions: true`: call configure endpoint
+      (`actions.configureProp`) with props-so-far; searchable dropdown; loading state.
+- [ ] `useQuery: true`: server-side search — debounce input, refetch (no client filter).
+- [ ] `reloadProps: true`: call reload (`actions.reloadProps`), swap in new
+      `configurable_props`, **preserve values for props that still exist by name**.
+      Thread the returned `dynamicProps.id` (dynamic_props_id) into later calls.
+- [ ] `withLabel: true`: value is `{ label, value }` — send the right shape.
+- [ ] Respect `optional`, `disabled`, `hidden`.
+- [ ] Live "raw payload" panel showing the exact `configured_props` to be sent.
+- [ ] Configuration errors surfaced next to the offending prop (not a toast).
+- **Stop criteria:** a real action fully configurable by hand with live payload.
+
+## Phase 4 — Run and inspect ⬜
+
+- [ ] Fire the action (`actions.run`) against the connected account.
+- [ ] Show: return value (`ret`), `$summary` (from `exports.$summary`), logs/
+      observations (`os`), error if failed, wall-clock duration.
+- [ ] JSON in a collapsible tree (not a `<pre>` blob).
+- [ ] Third-party errors show status code + body — never swallow into "something
+      went wrong".
+- **Stop criteria:** run an action, inspect a real result and a real error.
+
+## Phase 5 — History and diff ⬜
+
+- [ ] Persist every run: component key, version, `configured_props`, result,
+      status, duration, timestamp.
+- [ ] Re-run any saved run unchanged.
+- [ ] Diff two runs of the same component — structural JSON diff (added/removed/changed).
+- [ ] **Run twice**: fire the same action twice back-to-back, diff results, label
+      the outcome — identical / differs only in timestamps+IDs / materially different.
+- **Stop criteria:** history list, re-run, pairwise diff, and run-twice labelling.
+
+## Phase 6 — Notebook ⬜
+
+- [ ] Markdown scratchpad per component, saved locally.
+- **Stop criteria:** notes persist per component.
+
+---
+
+## Discrepancy log (docs vs reality — the valuable output)
+
+Verified against `@pipedream/sdk` **v2.5.0**.
+
+1. **No separate `auth_provision_id`.** The account `id` *is* the `apn_…` value;
+   app props take `{ authProvisionId: account.id }`. Stored once, used both ways.
+2. **Account listing is `accounts.list({ externalUserId })`**, not the docs'
+   `listByExternalUser`. Returns a paginated `Page` (async-iterable, `.data`).
+3. **`tokens.create({ externalUserId })`** → `{ token, expiresAt, connectLinkUrl }`;
+   `token` is a plain string (type `ConnectToken = string`).
+4. **App slug** is `account.app.nameSlug` (+ `name`, `imgSrc`), not a top-level field.
+5. **Run response** shape is `{ ret, exports, os, stash_id }` — no top-level
+   `$summary` (it lives at `exports.$summary`) and no `observations`/`logs` keys
+   (logs come back as `os`). *(To confirm live in Phase 4.)*
+6. **`reloadProps`** returns `{ dynamicProps: { id, configurableProps }, errors,
+   observations }` — the `dynamicProps.id` (dynamic_props_id) must be threaded into
+   subsequent `configureProp`/`run` calls. *(To confirm live in Phase 3.)*
+7. **Mixed casing within one payload:** wrapper snake_case
+   (`configurable_props`, `component_type`) but prop *flags* camelCase
+   (`remoteOptions`, `useQuery`, `reloadProps`, `withLabel`). *(To confirm live.)*

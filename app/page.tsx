@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { makeFrontendClient } from "@/lib/frontendClient";
 
@@ -187,6 +188,13 @@ export default function Home() {
                     : ""}
                 </div>
               </div>
+              <Link
+                className="row"
+                href={`/apps/${encodeURIComponent(a.appSlug)}?account=${encodeURIComponent(a.id)}`}
+                style={{ textDecoration: "none" }}
+              >
+                <button>Browse actions →</button>
+              </Link>
               <button className="danger" onClick={() => onDisconnect(a.id)}>
                 Disconnect
               </button>
