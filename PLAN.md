@@ -95,15 +95,20 @@ Per-prop handling:
   `exports.$summary`, logs from `os` (each `{ k, msg, ts, err }`). Live run
   verification pending a connected account.
 
-## Phase 5 — History and diff ⬜
+## Phase 5 — History and diff ✅ DONE
 
-- [ ] Persist every run: component key, version, `configured_props`, result,
-      status, duration, timestamp.
-- [ ] Re-run any saved run unchanged.
-- [ ] Diff two runs of the same component — structural JSON diff (added/removed/changed).
-- [ ] **Run twice**: fire the same action twice back-to-back, diff results, label
-      the outcome — identical / differs only in timestamps+IDs / materially different.
+- [x] Persist every run: component key, version, `configured_props`, result,
+      status, duration, timestamp (SQLite `runs` table).
+- [x] Re-run any saved run unchanged (`POST /api/runs/:id/rerun`).
+- [x] Diff two runs of the same component — structural JSON diff (added/removed/changed),
+      `lib/diff.ts` + `DiffView`, selectable on `/history`.
+- [x] **Run twice**: `POST /api/actions/run-twice` fires back-to-back, persists both,
+      diffs return values, and labels the outcome — identical / differs only in
+      timestamps+IDs / materially different (`classifyRunTwice` heuristic).
 - **Stop criteria:** history list, re-run, pairwise diff, and run-twice labelling.
+- **Note:** run-twice diffs `ret` (the meaningful payload). The idempotency
+  heuristic flags volatile *keys* (id/ts/date/token/…) and volatile *values*
+  (ISO dates, UUIDs, long hex/epoch) — tune as real actions reveal edge cases.
 
 ## Phase 6 — Notebook ⬜
 

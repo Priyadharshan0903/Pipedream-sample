@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAction } from "@/lib/config";
 import { getExternalUserId } from "@/lib/user";
+import { saveRun } from "@/lib/runs";
 import { errorMessage } from "@/lib/safe";
 
 /**
@@ -27,7 +28,15 @@ export async function POST(req: Request) {
       configuredProps: configuredProps ?? {},
       dynamicPropsId,
     });
-    return NextResponse.json(result);
+    // Persist every run so it can be re-run and diffed.
+    const saved = saveRun({
+      externalUserId,
+      componentKey: key,
+      componentVersion: version,
+      configuredProps: configuredProps ?? {},
+      result,
+    });
+    return NextResponse.json({ ...result, runId: saved.id });
   } catch (err) {
     return NextResponse.json({ error: errorMessage(err) }, { status: 500 });
   }

@@ -117,9 +117,12 @@ export default function Home() {
 
   return (
     <main>
-      <h1>Pipedream Component Playground</h1>
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <h1 style={{ marginBottom: 0 }}>Pipedream Component Playground</h1>
+        <Link href="/history">Run history →</Link>
+      </div>
       <div className="muted small">
-        Postman, but the request is a Pipedream component. Phase 1: connections.
+        Postman, but the request is a Pipedream component.
       </div>
 
       {me && (

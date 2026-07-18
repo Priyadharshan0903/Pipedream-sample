@@ -293,6 +293,43 @@ textarea:focus {
   border-bottom: none;
 }
 
+.verdict {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.verdict-identical {
+  color: var(--ok);
+  border: 1px solid var(--ok);
+}
+.verdict-differs-only-in-timestamps-ids {
+  color: var(--warn);
+  border: 1px solid var(--warn);
+}
+.verdict-materially-different {
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+
+.diff-row {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.diff-row:last-child {
+  border-bottom: none;
+}
+
+.run-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.run-row:last-child {
+  border-bottom: none;
+}
+
 .error {
   color: var(--danger);
   border: 1px solid var(--danger);

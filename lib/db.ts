@@ -53,5 +53,22 @@ function migrate(db: Database.Database) {
 
     CREATE INDEX IF NOT EXISTS idx_accounts_user
       ON accounts (external_user_id);
+
+    -- Every action run, saved so it can be re-run and diffed.
+    CREATE TABLE IF NOT EXISTS runs (
+      id                TEXT PRIMARY KEY,
+      external_user_id  TEXT NOT NULL,
+      component_key     TEXT NOT NULL,
+      component_version TEXT,
+      configured_props  TEXT NOT NULL,          -- JSON: the exact configured_props sent
+      status            TEXT NOT NULL,           -- ok | failed
+      duration_ms       INTEGER NOT NULL,
+      result            TEXT NOT NULL,           -- JSON: the full RunResult
+      label             TEXT,                    -- e.g. "run-twice a/b", "rerun"
+      created_at        TEXT NOT NULL            -- ISO 8601
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_runs_user_key
+      ON runs (external_user_id, component_key, created_at);
   `);
 }

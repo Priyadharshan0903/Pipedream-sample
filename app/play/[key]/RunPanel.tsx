@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import JsonTree from "@/app/components/JsonTree";
+import DiffView from "@/app/components/DiffView";
+import type { DiffEntry } from "@/lib/diff";
 
 interface RunError {
   message: string;
@@ -39,8 +41,45 @@ export default function RunPanel({
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
   const [callError, setCallError] = useState<string | null>(null);
+  const [twice, setTwice] = useState<{
+    first: RunResult;
+    second: RunResult;
+    diff: DiffEntry[];
+    verdict: string;
+    verdictLabel: string;
+  } | null>(null);
+
+  const runTwice = async () => {
+    setRunning(true);
+    setCallError(null);
+    setTwice(null);
+    try {
+      const res = await fetch("/api/actions/run-twice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: componentKey,
+          version: version || undefined,
+          configuredProps: payload,
+          dynamicPropsId: dynamicPropsId || undefined,
+        }),
+      });
+      const body = await res.json();
+      if (!res.ok) {
+        setCallError(body.error || "Run-twice failed");
+        return;
+      }
+      setResult(body.first as RunResult);
+      setTwice(body);
+    } catch (e) {
+      setCallError(e instanceof Error ? e.message : "Run-twice failed");
+    } finally {
+      setRunning(false);
+    }
+  };
 
   const run = async () => {
+    setTwice(null);
     setRunning(true);
     setCallError(null);
     try {
@@ -81,7 +120,10 @@ export default function RunPanel({
         <button className="primary" onClick={run} disabled={running}>
           {running ? "Running…" : "▶ Run action"}
         </button>
-        {result && (
+        <button onClick={runTwice} disabled={running} title="Fire twice back-to-back and diff">
+          ▶▶ Run twice
+        </button>
+        {result && !twice && (
           <span className="muted small">
             {result.ok ? "✓ ok" : "✗ failed"} · {result.durationMs} ms
           </span>
@@ -89,6 +131,32 @@ export default function RunPanel({
       </div>
 
       {callError && <div className="error">{callError}</div>}
+
+      {twice && (
+        <div className="panel" style={{ marginTop: 12 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <strong>Run twice — idempotency check</strong>
+            <span className="muted small">
+              {twice.first.durationMs} ms + {twice.second.durationMs} ms
+            </span>
+          </div>
+          <div
+            className={`verdict verdict-${twice.verdict}`}
+            style={{ margin: "8px 0" }}
+          >
+            {twice.verdictLabel}
+          </div>
+          <div className="muted small" style={{ marginBottom: 4 }}>
+            diff of the two return values:
+          </div>
+          <DiffView
+            a={twice.first.ret}
+            b={twice.second.ret}
+            labelA="run 1"
+            labelB="run 2"
+          />
+        </div>
+      )}
 
       {result && (
         <div style={{ marginTop: 12 }}>
