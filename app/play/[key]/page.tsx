@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ComponentDetail } from "@/lib/types";
 import PropForm from "./PropForm";
 import RunPanel from "./RunPanel";
+import Notebook from "./Notebook";
 
 export default function PlayPage() {
   const params = useParams<{ key: string }>();
@@ -113,6 +114,12 @@ export default function PlayPage() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Notebook spans the full width below the form + payload. */}
+          <div style={{ gridColumn: "1 / -1" }}>
+            <h2>Notebook</h2>
+            <Notebook componentKey={component.key} />
           </div>
         </div>
       ) : null}

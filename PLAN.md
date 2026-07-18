@@ -110,10 +110,24 @@ Per-prop handling:
   heuristic flags volatile *keys* (id/ts/date/token/…) and volatile *values*
   (ISO dates, UUIDs, long hex/epoch) — tune as real actions reveal edge cases.
 
-## Phase 6 — Notebook ⬜
+## Phase 6 — Notebook ✅ DONE
 
-- [ ] Markdown scratchpad per component, saved locally.
+- [x] Markdown scratchpad per component, saved locally (SQLite `notebooks`).
+- [x] Edit/preview toggle; debounced autosave; tiny dependency-free markdown
+      renderer (`lib/markdown.ts`, HTML-escaped first for safety).
 - **Stop criteria:** notes persist per component.
+- **Verified live:** notebook PUT/GET roundtrip persisted with `updatedAt`.
+
+---
+
+## End-to-end status
+
+Verified live (real credentials): token mint path, `accounts.list`,
+`actions.list` (42 GitHub actions), `actions.retrieve` (real configurable_props),
+notebook + runs persistence. **Not yet exercised live:** connecting an account
+and actually running an action (needs a connected account) — which also
+validates remoteOptions / useQuery / reloadProps / run / run-twice against a real
+third party. Connect a GitHub account and run `github-create-issue` to close this.
 
 ---
 

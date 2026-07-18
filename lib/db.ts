@@ -70,5 +70,15 @@ function migrate(db: Database.Database) {
 
     CREATE INDEX IF NOT EXISTS idx_runs_user_key
       ON runs (external_user_id, component_key, created_at);
+
+    -- A markdown scratchpad per component (per user). What I learned, what
+    -- surprised me, what was confusing.
+    CREATE TABLE IF NOT EXISTS notebooks (
+      external_user_id TEXT NOT NULL,
+      component_key    TEXT NOT NULL,
+      content          TEXT NOT NULL DEFAULT '',
+      updated_at       TEXT NOT NULL,
+      PRIMARY KEY (external_user_id, component_key)
+    );
   `);
 }

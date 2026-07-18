@@ -330,6 +330,36 @@ textarea:focus {
   border-bottom: none;
 }
 
+.md-preview {
+  line-height: 1.6;
+}
+.md-preview .md-h {
+  margin: 12px 0 6px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
+}
+.md-preview p {
+  margin: 8px 0;
+}
+.md-preview ul,
+.md-preview ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+.md-preview .md-code {
+  background: var(--panel-2);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.md-preview .md-pre {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  overflow-x: auto;
+}
+
 .error {
   color: var(--danger);
   border: 1px solid var(--danger);
