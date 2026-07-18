@@ -57,25 +57,30 @@ Connect **consumer** API. One commit per phase; stop and show after each.
   strip props for the browse list and fetch fresh via `retrieve` for the form.
   `retrieve` returns `{ data: Component }` — unwrapped in `retrieveComponent`.
 
-## Phase 3 — The prop form (the main event) ⬜
+## Phase 3 — The prop form (the main event) ✅ DONE
 
 Render `configurable_props` generically. This is the point of the project.
 
 Per-prop handling:
-- [ ] `type`: controls for `string`, `integer`, `boolean`, `string[]`, `object`, `app`.
+- [x] `type`: controls for `string`, `integer`, `boolean`, `string[]`, `object`, `app`.
       The `app` prop resolves to the connected account's `auth_provision_id`
       (`{ authProvisionId: account.id }`).
-- [ ] `remoteOptions: true`: call configure endpoint
+- [x] `remoteOptions: true`: call configure endpoint
       (`actions.configureProp`) with props-so-far; searchable dropdown; loading state.
-- [ ] `useQuery: true`: server-side search — debounce input, refetch (no client filter).
-- [ ] `reloadProps: true`: call reload (`actions.reloadProps`), swap in new
+- [x] `useQuery: true`: server-side search — debounce input (350ms), refetch.
+- [x] `reloadProps: true`: call reload (`actions.reloadProps`), swap in new
       `configurable_props`, **preserve values for props that still exist by name**.
       Thread the returned `dynamicProps.id` (dynamic_props_id) into later calls.
-- [ ] `withLabel: true`: value is `{ label, value }` — send the right shape.
-- [ ] Respect `optional`, `disabled`, `hidden`.
-- [ ] Live "raw payload" panel showing the exact `configured_props` to be sent.
-- [ ] Configuration errors surfaced next to the offending prop (not a toast).
+- [x] `withLabel: true`: value is `{ label, value }` — sent that shape.
+- [x] Respect `optional`, `disabled`, `hidden` (hidden omitted from UI, kept in payload).
+- [x] Live "raw payload" panel showing the exact `configured_props` to be sent.
+- [x] Configuration errors surfaced next to the offending prop (keyed by prop name).
 - **Stop criteria:** a real action fully configurable by hand with live payload.
+- **Note:** static `options` also supported (select / checkbox list). Remote-option
+  refetch is keyed by a signature of the *other* props, so changing a dependency
+  (e.g. the app account) invalidates a dropdown's cached options.
+- **Live verification of remoteOptions/useQuery/reloadProps needs a connected
+  account** — deferred to end-to-end check once an account is connected.
 
 ## Phase 4 — Run and inspect ⬜
 

@@ -2,21 +2,9 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import type { ComponentDetail, RawProp } from "@/lib/types";
-
-/** The flags we care about, rendered as little badges on each prop. */
-function propBadges(p: RawProp): string[] {
-  const b: string[] = [p.type];
-  if (p.remoteOptions) b.push("remoteOptions");
-  if (p.useQuery) b.push("useQuery");
-  if (p.reloadProps) b.push("reloadProps");
-  if (p.withLabel) b.push("withLabel");
-  if (p.optional) b.push("optional");
-  if (p.disabled) b.push("disabled");
-  if (p.hidden) b.push("hidden");
-  return b;
-}
+import { useCallback, useEffect, useState } from "react";
+import type { ComponentDetail } from "@/lib/types";
+import PropForm from "./PropForm";
 
 export default function PlayPage() {
   const params = useParams<{ key: string }>();
@@ -29,6 +17,8 @@ export default function PlayPage() {
   const [component, setComponent] = useState<ComponentDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [payload, setPayload] = useState<Record<string, unknown>>({});
+  const [showDef, setShowDef] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -53,8 +43,12 @@ export default function PlayPage() {
     })();
   }, [key, version]);
 
+  const onPayloadChange = useCallback((p: Record<string, unknown>) => {
+    setPayload(p);
+  }, []);
+
   return (
-    <main>
+    <main style={{ maxWidth: 1200 }}>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h1 style={{ marginBottom: 0 }}>{component?.name ?? key}</h1>
         <Link href={app ? `/apps/${encodeURIComponent(app)}` : "/"}>
@@ -74,60 +68,44 @@ export default function PlayPage() {
           <div className="muted">Loading configurable props…</div>
         </div>
       ) : component ? (
-        <>
-          {component.description && (
-            <div className="muted" style={{ margin: "12px 0" }}>
-              {component.description}
+        <div className="two-col">
+          {/* Left: the hand-written form */}
+          <div>
+            <h2>Configure</h2>
+            <div className="panel">
+              <PropForm
+                component={component}
+                appSlug={app}
+                accountId={account}
+                version={version}
+                onPayloadChange={onPayloadChange}
+              />
             </div>
-          )}
+          </div>
 
-          <h2>Configurable props ({component.configurableProps.length})</h2>
-          <div className="panel">
-            {component.configurableProps.length === 0 ? (
-              <div className="muted">This action takes no configurable props.</div>
-            ) : (
-              component.configurableProps.map((p) => (
-                <div className="prop-row" key={p.name}>
-                  <div className="grow">
-                    <div>
-                      <strong>{p.label || p.name}</strong>{" "}
-                      <span className="muted small mono">{p.name}</span>
-                    </div>
-                    {p.description && (
-                      <div className="muted small" style={{ marginTop: 2 }}>
-                        {p.description}
-                      </div>
-                    )}
-                    <div style={{ marginTop: 6 }}>
-                      {propBadges(p).map((b) => (
-                        <span
-                          key={b}
-                          className="pill"
-                          style={{ marginRight: 4 }}
-                        >
-                          {b}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+          {/* Right: the view-source panel — exact configured_props to be sent */}
+          <div>
+            <h2>Raw payload (configured_props)</h2>
+            <div className="panel sticky">
+              <pre className="mono small" style={{ margin: 0, overflowX: "auto" }}>
+                {JSON.stringify(payload, null, 2)}
+              </pre>
+            </div>
+
+            <div style={{ marginTop: 12 }}>
+              <button onClick={() => setShowDef((s) => !s)}>
+                {showDef ? "Hide" : "Show"} component definition
+              </button>
+              {showDef && (
+                <div className="panel" style={{ marginTop: 8 }}>
+                  <pre className="mono small" style={{ margin: 0, overflowX: "auto" }}>
+                    {JSON.stringify(component.configurableProps, null, 2)}
+                  </pre>
                 </div>
-              ))
-            )}
+              )}
+            </div>
           </div>
-
-          <h2>Raw configurable_props</h2>
-          <div className="panel">
-            <pre className="mono small" style={{ margin: 0, overflowX: "auto" }}>
-              {JSON.stringify(component.configurableProps, null, 2)}
-            </pre>
-          </div>
-
-          <div className="muted small" style={{ marginTop: 16 }}>
-            Phase 3 turns these props into real, hand-written controls (with a
-            live <span className="mono">configured_props</span> panel). For now
-            this confirms the browser loads each action&apos;s props.
-          </div>
-        </>
+        </div>
       ) : null}
     </main>
   );
