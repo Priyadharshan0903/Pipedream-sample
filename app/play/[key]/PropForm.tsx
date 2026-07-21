@@ -141,7 +141,10 @@ export default function PropForm({
         });
         const body = await res.json();
         if (!res.ok) {
-          setErrors((e) => ({ ...e, [triggeredBy]: body.error || "reload failed" }));
+          setErrors((e) => ({
+            ...e,
+            [triggeredBy]: body.error || "reload failed",
+          }));
           return;
         }
         if (body.errors?.length) {
@@ -150,9 +153,7 @@ export default function PropForm({
         const newProps: RawProp[] = body.configurableProps ?? [];
         const keep = new Set(newProps.map((p) => p.name));
         setValues((prev) =>
-          Object.fromEntries(
-            Object.entries(prev).filter(([k]) => keep.has(k)),
-          ),
+          Object.fromEntries(Object.entries(prev).filter(([k]) => keep.has(k))),
         );
         setProps(newProps);
         setDynamicPropsId(body.dynamicPropsId ?? null);
@@ -210,9 +211,7 @@ export default function PropForm({
               onObjectText={(t) =>
                 setObjectText((prev) => ({ ...prev, [p.name]: t }))
               }
-              onError={(msg) =>
-                setErrors((e) => ({ ...e, [p.name]: msg }))
-              }
+              onError={(msg) => setErrors((e) => ({ ...e, [p.name]: msg }))}
               onClearError={() => clearError(p.name)}
             />
           ))
@@ -320,9 +319,7 @@ function PropField({
           onClearError={onClearError}
         />
 
-        {error && (
-          <div className="field-error">{error}</div>
-        )}
+        {error && <div className="field-error">{error}</div>}
       </div>
     </div>
   );
@@ -353,7 +350,7 @@ function Control(props: {
     const forApp = props.accounts.filter((a) => a.appSlug === slug);
     const current =
       value && typeof value === "object"
-        ? (value as { authProvisionId?: string }).authProvisionId ?? ""
+        ? ((value as { authProvisionId?: string }).authProvisionId ?? "")
         : "";
     return (
       <select
@@ -366,7 +363,9 @@ function Control(props: {
         }
       >
         <option value="">
-          {forApp.length ? `Select ${slug} account…` : `No ${slug} account connected`}
+          {forApp.length
+            ? `Select ${slug} account…`
+            : `No ${slug} account connected`}
         </option>
         {forApp.map((a) => (
           <option key={a.id} value={a.id}>
@@ -399,7 +398,9 @@ function Control(props: {
                   checked={checked}
                   style={{ width: "auto" }}
                   onChange={(e) => {
-                    const item = prop.withLabel ? { label: o.label, value: o.value } : o.value;
+                    const item = prop.withLabel
+                      ? { label: o.label, value: o.value }
+                      : o.value;
                     const nextArr = e.target.checked
                       ? [...arr, item]
                       : arr.filter((x) => !sameValue(x, o.value, prop));
@@ -424,7 +425,9 @@ function Control(props: {
           );
           if (!chosen) return props.onChange(undefined);
           props.onChange(
-            prop.withLabel ? { label: chosen.label, value: chosen.value } : chosen.value,
+            prop.withLabel
+              ? { label: chosen.label, value: chosen.value }
+              : chosen.value,
           );
         }}
       >
@@ -450,7 +453,9 @@ function Control(props: {
             checked={value === true}
             onChange={(e) => props.onChange(e.target.checked)}
           />
-          <span className="small muted">{value === true ? "true" : "false"}</span>
+          <span className="small muted">
+            {value === true ? "true" : "false"}
+          </span>
         </label>
       );
     case "integer":
@@ -460,7 +465,9 @@ function Control(props: {
           disabled={disabled}
           value={value === undefined || value === null ? "" : String(value)}
           onChange={(e) =>
-            props.onChange(e.target.value === "" ? undefined : Number(e.target.value))
+            props.onChange(
+              e.target.value === "" ? undefined : Number(e.target.value),
+            )
           }
         />
       );
@@ -525,7 +532,9 @@ function ArrayTextField({
           .split("\n")
           .map((l) => l.trim())
           .filter((l) => l !== "");
-        onChange(lines.length ? (isInt ? lines.map(Number) : lines) : undefined);
+        onChange(
+          lines.length ? (isInt ? lines.map(Number) : lines) : undefined,
+        );
       }}
     />
   );
@@ -608,17 +617,32 @@ function RemoteSelect({
 }) {
   const isArray = prop.type === "string[]" || prop.type === "integer[]";
   const [open, setOpen] = useState(false);
-  const [options, setOptions] = useState<Array<{ label: string; value: unknown }>>([]);
+  const [options, setOptions] = useState<
+    Array<{ label: string; value: unknown }>
+  >([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearch] = useState("");
   const [loadedForDeps, setLoadedForDeps] = useState<string | null>(null);
+  // Pagination: Pipedream returns a `context` cursor we feed back as
+  // `prevContext` (with an incremented `page`) to fetch the next batch.
+  const [page, setPage] = useState(0);
+  const [prevContext, setPrevContext] = useState<Record<
+    string,
+    unknown
+  > | null>(null);
+  const [hasMore, setHasMore] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const fetchOptions = useCallback(
-    async (query: string) => {
-      setLoading(true);
+    async (query: string, opts?: { append?: boolean }) => {
+      const append = opts?.append ?? false;
+      if (append) setLoadingMore(true);
+      else setLoading(true);
       onClearError();
       try {
+        // Fresh load starts at page 0 with no cursor; "load more" advances both.
+        const nextPage = append ? page + 1 : 0;
         const res = await fetch("/api/actions/configure", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -628,29 +652,54 @@ function RemoteSelect({
             propName: prop.name,
             configuredProps: currentPayload(),
             query: prop.useQuery ? query || undefined : undefined,
+            page: nextPage,
+            prevContext: append ? (prevContext ?? undefined) : undefined,
             dynamicPropsId: dynamicPropsId || undefined,
           }),
         });
         const body = await res.json();
         if (!res.ok) {
           onError(body.error || "Failed to load options");
-          setOptions([]);
+          if (!append) setOptions([]);
           return;
         }
         if (body.errors?.length) onError(body.errors.join("; "));
-        const opts: Array<{ label: string; value: unknown }> =
-          body.options?.length
-            ? body.options
-            : (body.stringOptions ?? []).map((s: string) => ({ label: s, value: s }));
-        setOptions(opts);
+        const opts2: Array<{ label: string; value: unknown }> = body.options
+          ?.length
+          ? body.options
+          : (body.stringOptions ?? []).map((s: string) => ({
+              label: s,
+              value: s,
+            }));
+        setOptions((prev) => (append ? [...prev, ...opts2] : opts2));
+        setPage(nextPage);
+        setPrevContext(
+          (body.context as Record<string, unknown> | null) ?? null,
+        );
+        // There's another page only if this one had results AND Pipedream
+        // handed back a continuation cursor. No context ⇒ end of list.
+        setHasMore(opts2.length > 0 && body.context != null);
         setLoadedForDeps(depsSignature);
       } catch (e) {
         onError(e instanceof Error ? e.message : "Failed to load options");
       } finally {
-        setLoading(false);
+        if (append) setLoadingMore(false);
+        else setLoading(false);
       }
     },
-    [componentKey, version, prop.name, prop.useQuery, dynamicPropsId, depsSignature, currentPayload, onError, onClearError],
+    [
+      componentKey,
+      version,
+      prop.name,
+      prop.useQuery,
+      dynamicPropsId,
+      depsSignature,
+      currentPayload,
+      onError,
+      onClearError,
+      page,
+      prevContext,
+    ],
   );
 
   // Fetch when the dropdown opens (or when deps changed since last load).
@@ -696,7 +745,9 @@ function RemoteSelect({
     if (isArray) {
       const arr = Array.isArray(value) ? (value as unknown[]) : [];
       const exists = arr.some((x) => selValue(x) === o.value);
-      onChange(exists ? arr.filter((x) => selValue(x) !== o.value) : [...arr, item]);
+      onChange(
+        exists ? arr.filter((x) => selValue(x) !== o.value) : [...arr, item],
+      );
     } else {
       onChange(item);
       setOpen(false);
@@ -722,7 +773,9 @@ function RemoteSelect({
             clear
           </button>
         )}
-        <span className="pill">remoteOptions{prop.useQuery ? " · useQuery" : ""}</span>
+        <span className="pill">
+          remoteOptions{prop.useQuery ? " · useQuery" : ""}
+        </span>
       </div>
 
       {open && (
@@ -736,35 +789,73 @@ function RemoteSelect({
           />
           {loading ? (
             <div className="muted small" style={{ padding: 6 }}>
-              Loading options… (these calls hit the third-party API and can be slow)
+              Loading options… (these calls hit the third-party API and can be
+              slow)
             </div>
           ) : visible.length === 0 ? (
             <div className="muted small" style={{ padding: 6 }}>
               No options.
             </div>
           ) : (
-            <div className="dropdown-list">
-              {visible.map((o, i) => {
-                const selected = selectedLabels.includes(o.label);
-                return (
-                  <div
-                    key={i}
-                    className={`dropdown-item${selected ? " selected" : ""}`}
-                    onClick={() => selectOption(o)}
+            <>
+              <div
+                className="dropdown-list"
+                onScroll={(e) => {
+                  // Infinite scroll: load the next page when near the bottom.
+                  if (!hasMore || loadingMore || loading) return;
+                  const el = e.currentTarget;
+                  if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) {
+                    fetchOptions(search, { append: true });
+                  }
+                }}
+              >
+                {visible.map((o, i) => {
+                  const selected = selectedLabels.includes(o.label);
+                  return (
+                    <div
+                      key={i}
+                      className={`dropdown-item${selected ? " selected" : ""}`}
+                      onClick={() => selectOption(o)}
+                    >
+                      {isArray && (
+                        <input
+                          type="checkbox"
+                          readOnly
+                          checked={selected}
+                          style={{ width: "auto", marginRight: 6 }}
+                        />
+                      )}
+                      {o.label}
+                    </div>
+                  );
+                })}
+              </div>
+              <div
+                className="row small"
+                style={{
+                  justifyContent: "space-between",
+                  padding: "4px 6px 0",
+                }}
+              >
+                <span className="muted">
+                  {options.length} loaded
+                  {prop.useQuery || visible.length === options.length
+                    ? ""
+                    : ` · ${visible.length} shown`}
+                </span>
+                {hasMore ? (
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={() => fetchOptions(search, { append: true })}
                   >
-                    {isArray && (
-                      <input
-                        type="checkbox"
-                        readOnly
-                        checked={selected}
-                        style={{ width: "auto", marginRight: 6 }}
-                      />
-                    )}
-                    {o.label}
-                  </div>
-                );
-              })}
-            </div>
+                    {loadingMore ? "Loading…" : "Load more"}
+                  </button>
+                ) : (
+                  <span className="muted">end of list</span>
+                )}
+              </div>
+            </>
           )}
         </div>
       )}
